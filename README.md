@@ -1,7 +1,7 @@
 # Criptocromo | ATANOR Ω
 
 **Autor e investigador principal:** Luis Alberto Burciaga Miker  
-**Ubicación del autor (sin afiliación institucional declarada):** Ensenada, Baja California, México  
+**Ubicación del autor (StarkCore Labs):** Ensenada, Baja California, México  
 **Proyecto:** ATANOR Ω · Criptocromo  
 © 2026 Luis Alberto Burciaga Miker · Ensenada, Baja California, México
 
