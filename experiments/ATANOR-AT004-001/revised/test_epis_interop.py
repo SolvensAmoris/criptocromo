@@ -16,7 +16,7 @@ class EpisInteropTests(unittest.TestCase):
             ("model.py", "model-v1\n"),
             ("requirements.txt", "numpy==2.3.5\n"),
             ("run_campaign.py", "runner-v1\n"),
-            ("protocol.json", '{"protocol":"AT-004-test"}\n'),
+            ("protocol.json", '{"protocol_id":"ATANOR-AT004-001-AMENDMENT-01","version":"1.0.0"}\n'),
         ):
             path = self.root / name
             path.write_text(content, encoding="utf-8")
