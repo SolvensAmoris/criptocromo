@@ -1,0 +1,32 @@
+name: EPIS Criptocromo interoperability
+
+on:
+  pull_request:
+    paths:
+      - "experiments/ATANOR-AT004-001/revised/epis_interop.py"
+      - "experiments/ATANOR-AT004-001/revised/test_epis_interop.py"
+      - "experiments/ATANOR-AT004-001/revised/run_manifest.py"
+      - ".github/workflows/epis-interop.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "experiments/ATANOR-AT004-001/revised/epis_interop.py"
+      - "experiments/ATANOR-AT004-001/revised/test_epis_interop.py"
+      - "experiments/ATANOR-AT004-001/revised/run_manifest.py"
+      - ".github/workflows/epis-interop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  interoperability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.18"
+      - name: Run EPIS bridge adversarial tests
+        working-directory: experiments/ATANOR-AT004-001/revised
+        run: python -m unittest -v test_epis_interop.py
