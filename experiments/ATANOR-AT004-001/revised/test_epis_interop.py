@@ -116,6 +116,31 @@ class EpisInteropTests(unittest.TestCase):
         with self.assertRaisesRegex(InteropError, "run_id does not match"):
             self.verify()
 
+    def test_rejects_campaign_protocol_not_matching_hashed_protocol_document(self):
+        results = dict(self.results)
+        results["campaign"] = {"protocol": "UNRELATED-PROTOCOL-v9.9.9"}
+        results_bytes = canonical_bytes(results)
+        (self.bundle / "results.json").write_bytes(results_bytes)
+        manifest_path = self.bundle / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["artifacts"]["results.json"] = {
+            "sha256": hashlib.sha256(results_bytes).hexdigest(),
+            "bytes": len(results_bytes),
+        }
+        identity = {
+            "source_revision": manifest["source_revision"],
+            "seed": manifest["seed"],
+            "K": manifest["K"],
+            "config": manifest["config"],
+            "environment": manifest["environment"],
+            **manifest["inputs"],
+            "results_sha256": manifest["artifacts"]["results.json"]["sha256"],
+        }
+        manifest["run_id"] = hashlib.sha256(canonical_bytes(identity)).hexdigest()
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(InteropError, "does not match the hashed protocol document"):
+            self.verify()
+
     def test_rejects_wrong_expected_revision(self):
         with self.assertRaisesRegex(InteropError, "does not match the expected revision"):
             self.verify("b" * 40)
