@@ -99,7 +99,9 @@ class EpisInteropTests(unittest.TestCase):
         self.assertEqual(evidence["epistemic_boundary"]["execution_attestation"], "NOT_INDEPENDENTLY_ATTESTED")
 
     def test_rejects_modified_results(self):
-        (self.bundle / "results.json").write_text('{"tampered":true}', encoding="utf-8")
+        tampered = dict(self.results)
+        tampered["metrics"] = {"r_mean_last_100": 0.9}
+        (self.bundle / "results.json").write_bytes(canonical_bytes(tampered))
         with self.assertRaisesRegex(InteropError, "results.json SHA-256 mismatch"):
             self.verify()
 
