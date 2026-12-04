@@ -1,9 +1,6 @@
 name: AT-004 frozen campaign
 
 on:
-  push:
-    branches:
-      - experiment/at-004-campaign-001
   workflow_dispatch:
     inputs:
       attempt:
@@ -17,11 +14,47 @@ permissions:
 
 jobs:
   campaign:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout frozen campaign source
+      - name: Checkout authorization control plane
         uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          path: control
+
+      - name: Validate authorization and frozen scope
+        id: authorization
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          auth = json.loads(Path('control/experiments/ATANOR-AT004-001/campaign-authorization.json').read_text(encoding='utf-8'))
+          assert auth.get('authorized') is True, 'campaign is not explicitly authorized'
+          assert auth.get('campaign_id') == 'ATANOR-AT004-001', 'unexpected campaign id'
+          assert auth.get('protocol') == 'ATANOR-AT004-001-AMENDMENT-01-v1.0.0', 'unexpected protocol'
+          scope = auth.get('authorized_scope', {})
+          assert scope == {
+              'primary_runs': 30,
+              'numerical_sensitivity_runs': 60,
+              'total_runs': 90,
+              'K_values': [0.2, 0.5, 0.85],
+              'seeds': [0, 1, 2, 3, 4, 7, 13, 21, 42, 99],
+              'dt_values': [0.1, 0.05, 0.025],
+          }, 'authorized scope differs from the frozen campaign contract'
+          sha = auth.get('frozen_source_revision', '')
+          assert re.fullmatch(r'[0-9a-f]{40}', sha), 'frozen source revision must be a full Git SHA'
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f'frozen_sha={sha}\n')
+          PY
+
+      - name: Checkout immutable campaign source
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.authorization.outputs.frozen_sha }}
+          path: frozen-source
 
       - name: Set up Python 3.13.18
         uses: actions/setup-python@v6
@@ -29,15 +62,17 @@ jobs:
           python-version: "3.13.18"
 
       - name: Install pinned dependency
+        working-directory: frozen-source
         run: python -m pip install -r experiments/ATANOR-AT004-001/revised/requirements.txt
 
-      - name: Execute frozen 90-run campaign
+      - name: Execute authorized frozen 90-run campaign
+        working-directory: frozen-source
         env:
           ATTEMPT_INPUT: ${{ inputs.attempt }}
+          FROZEN_SHA: ${{ steps.authorization.outputs.frozen_sha }}
         run: |
-          FROZEN_SHA=$(python -c "import json; print(json.load(open('experiments/ATANOR-AT004-001/campaign-authorization.json'))['frozen_source_revision'])")
           ATTEMPT="${ATTEMPT_INPUT:-1}"
-          python experiments/ATANOR-AT004-001/revised/run_campaign.py --source-revision "$FROZEN_SHA" --output-dir "at004-campaign-output-attempt-$ATTEMPT" --attempt "$ATTEMPT"
+          python experiments/ATANOR-AT004-001/revised/run_campaign.py --source-revision "$FROZEN_SHA" --output-dir "../at004-campaign-output-attempt-$ATTEMPT" --attempt "$ATTEMPT"
 
       - name: Upload complete campaign evidence
         if: always()
