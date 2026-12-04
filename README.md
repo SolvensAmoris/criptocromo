@@ -106,6 +106,7 @@ El comando anterior no ejecuta una campaña. Las campañas oficiales se despacha
 - [Especificación candidata AT-004 v0.3](docs/AT-004-REVISED-MODEL-SPEC-v0.3.md)
 - [Enmienda de protocolo AT-004 v1.0.0](experiments/ATANOR-AT004-001/protocol/AT-004-PROTOCOL-AMENDMENT-01-v1.0.0.md)
 - [Workflow de campaña AT-004](.github/workflows/at004-campaign.yml)
+- [Puente de evidencia EPIS para ejecuciones AT-004](docs/EPIS-CRIPTOCRomo-INTEROPERABILITY.md)
 
 ## Procedencia y timestamps verificables
 
