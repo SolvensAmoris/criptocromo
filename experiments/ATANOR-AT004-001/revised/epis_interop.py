@@ -15,7 +15,6 @@ from typing import Any
 
 SCHEMA = "AT-004-run-manifest-v0.2"
 EVIDENCE_SCHEMA = "starkcore-epis-evidence-envelope-v1"
-ZERO_HASH = "0" * 64
 INPUTS = {
     "model_source_sha256": "model_source_path",
     "dependency_lock_sha256": "dependency_lock_path",
@@ -99,7 +98,13 @@ def verify_bundle(
     if not isinstance(inputs, dict) or not isinstance(artifacts, dict):
         raise InteropError("manifest inputs and artifacts must be objects")
 
-    if results.get("seed") != seed or results.get("K") != coupling_k or results.get("config") != config:
+    result_seed = results.get("seed")
+    result_k = results.get("K")
+    if isinstance(result_seed, bool) or not isinstance(result_seed, int):
+        raise InteropError("results seed must be an integer")
+    if isinstance(result_k, bool) or not isinstance(result_k, (int, float)) or not math.isfinite(result_k):
+        raise InteropError("results K must be finite and numeric")
+    if result_seed != seed or result_k != coupling_k or results.get("config") != config:
         raise InteropError("results identity does not match manifest identity")
     result_artifact = artifacts.get("results.json")
     if not isinstance(result_artifact, dict):
@@ -141,16 +146,25 @@ def verify_bundle(
         raise InteropError("run_id does not match the canonical manifest identity")
 
     protocol = results.get("campaign")
-    protocol_id = protocol.get("protocol") if isinstance(protocol, dict) else None
-    if not isinstance(protocol_id, str) or not protocol_id.strip():
+    campaign_protocol = protocol.get("protocol") if isinstance(protocol, dict) else None
+    if not isinstance(campaign_protocol, str) or not campaign_protocol.strip():
         raise InteropError("results lack a campaign protocol identifier")
+    try:
+        protocol_document = json.loads(Path(protocol_path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise InteropError(f"protocol JSON is unreadable: {exc}") from exc
+    protocol_id = protocol_document.get("protocol_id") if isinstance(protocol_document, dict) else None
+    protocol_version = protocol_document.get("version") if isinstance(protocol_document, dict) else None
+    expected_protocol = f"{protocol_id}-v{protocol_version}"
+    if not isinstance(protocol_id, str) or not isinstance(protocol_version, str) or campaign_protocol != expected_protocol:
+        raise InteropError("campaign protocol identifier does not match the hashed protocol document")
 
     return {
         "schema": EVIDENCE_SCHEMA,
         "source": {
             "repository": "SolvensAmoris/criptocromo",
             "experiment": "ATANOR-AT004-001",
-            "campaign_protocol": protocol_id,
+            "campaign_protocol": campaign_protocol,
             "run_id": run_id,
             "source_revision": revision,
         },
