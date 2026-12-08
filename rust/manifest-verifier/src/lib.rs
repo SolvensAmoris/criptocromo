@@ -47,7 +47,9 @@ fn verify_digest(actual: &str, expected: &str) -> Result<(), String> {
     if actual == expected {
         Ok(())
     } else {
-        Err(format!("SHA-256 mismatch: expected {expected}, observed {actual}"))
+        Err(format!(
+            "SHA-256 mismatch: expected {expected}, observed {actual}"
+        ))
     }
 }
 
