@@ -73,8 +73,23 @@ pub fn verify_sha256_file(path: &Path, expected: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{sha256_hex, sha256_reader, verify_sha256, verify_sha256_file};
-    use std::io::Cursor;
+    use std::io::{self, Cursor, Read};
     use std::path::Path;
+
+    struct GeneratedReader {
+        remaining: usize,
+        max_requested: usize,
+    }
+
+    impl Read for GeneratedReader {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            self.max_requested = self.max_requested.max(buffer.len());
+            let count = buffer.len().min(self.remaining);
+            buffer[..count].fill(b'a');
+            self.remaining -= count;
+            Ok(count)
+        }
+    }
 
     #[test]
     fn shared_golden_vectors_match() {
@@ -90,8 +105,28 @@ mod tests {
     }
 
     #[test]
-    fn rejects_malformed_expected_digest() {
-        assert!(verify_sha256(b"abc", "ABC").is_err());
+    fn streaming_reader_uses_bounded_chunks_for_large_input() {
+        let input_size = 16 * 1024 * 1024;
+        let reader = GeneratedReader {
+            remaining: input_size,
+            max_requested: 0,
+        };
+        let mut reader = reader;
+
+        let digest = sha256_reader(&mut reader).unwrap();
+
+        assert_eq!(digest, "5b6ff2e19d0da0fe323061018fc381393492884e74af8296c81ab9cb2694783a");
+        assert_eq!(reader.remaining, 0);
+        assert_eq!(reader.max_requested, 64 * 1024);
+    }
+
+    #[test]
+    fn rejects_malformed_expected_digest_without_normalizing() {
+        let valid = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(verify_sha256(b"abc", &valid.to_ascii_uppercase()).is_err());
+        assert!(verify_sha256(b"abc", &format!("{valid}\n")).is_err());
+        assert!(verify_sha256(b"abc", &format!(" {valid}")).is_err());
+        assert!(verify_sha256(b"abc", &format!("{valid} ")).is_err());
         assert!(verify_sha256(b"abc", "abc").is_err());
         assert!(verify_sha256(b"abc", &"g".repeat(64)).is_err());
     }
