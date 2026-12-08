@@ -185,7 +185,10 @@ describe('term-level sensitivity intervention primitive', () => {
     const trace = (caught as TermInterventionExecutionError).trace;
     expect(trace.status).toBe('APPLIED');
     expect(trace.rawBefore[0]).toBeGreaterThan(DIAGNOSTIC_OVERFLOW_GUARD_ABS);
-    expect(trace.guardDResult[0]).toEqual({
+    const guardResults = trace.guardDResult;
+    expect(guardResults).not.toBeNull();
+    if (!guardResults) throw new Error('Expected D guard trace');
+    expect(guardResults[0]).toEqual({
       nodeIndex: 0,
       success: false,
       valueBefore: trace.rawAfter[0],
