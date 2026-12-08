@@ -196,7 +196,7 @@ export function stepWithTermInterventionDetailed(
   const unchanged = (): boolean =>
     inputSnapshot === null || snapshotState(state) === inputSnapshot;
 
-  const nextActivations = nextNodes.map(({ node, adjustedRaw }, i) => {
+  const nextActivations = nextNodes.map(({ adjustedRaw }, i) => {
     if (!Number.isFinite(adjustedRaw)) {
       if (enginePolicy === 'D') {
         guardResults.push({
@@ -263,7 +263,7 @@ export function stepWithTermInterventionDetailed(
     return clamp(adjustedRaw);
   });
 
-  const nextNodesWithMemory = state.nodes.map((_, i) => ({
+  const nextNodesWithMemory = state.nodes.map((node, i) => ({
     ...node,
     activation: nextActivations[i],
     memory: config.switches.memory
