@@ -31,6 +31,8 @@ type TickObservation = {
   meanActivation: number | null;
   meanMemory: number | null;
   totalAbsoluteWeightDelta: number | null;
+  clippedNodes: number[];
+  rawOutOfRangeNodes: number[];
   interventionTrace?: unknown;
 };
 type RunResult = {
@@ -44,6 +46,9 @@ type RunResult = {
   abortReason: string | null;
   y16: number | null;
   lastCompletedTick: number;
+  firstClippingTick: number | null;
+  firstClippingNodes: number[];
+  totalRawOutOfRange: number;
   observations: TickObservation[];
 };
 
@@ -101,8 +106,10 @@ function observe(
   next: NetworkState,
   raw: number[],
   neighbor: number[],
+  variant: Variant,
   trace?: unknown
 ): TickObservation {
+  const rawOutOfRangeNodes = raw.map((value, i) => value < 0 || value > 1 ? i : -1).filter(i => i >= 0);
   const weightDelta = next.weights.flatMap((row, i) =>
     row.map((value, j) => Math.abs(value - previous.weights[i][j]))
   );
@@ -117,6 +124,8 @@ function observe(
     meanActivation: next.nodes.reduce((sum, node) => sum + node.activation, 0) / next.nodes.length,
     meanMemory: next.nodes.reduce((sum, node) => sum + node.memory, 0) / next.nodes.length,
     totalAbsoluteWeightDelta: weightDelta.reduce((sum, value) => sum + value, 0),
+    clippedNodes: variant === 'O' ? rawOutOfRangeNodes : [],
+    rawOutOfRangeNodes,
     ...(trace === undefined ? {} : { interventionTrace: trace })
   };
 }
@@ -161,13 +170,14 @@ function simulate(
       } else {
         next = engines[variant].stepNetwork(state, stimulus, simConfig);
       }
-      observations.push(observe(state, next, raw, neighbor, trace));
+      observations.push(observe(state, next, raw, neighbor, variant, trace));
       state = next;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (variant !== 'D' || !message.includes('overflow guard')) throw error;
       abortTick = tick;
       abortReason = message;
+      const rawOutOfRangeNodes = raw.map((value, i) => value < 0 || value > 1 ? i : -1).filter(i => i >= 0);
       observations.push({
         tick,
         status: 'guard_aborted',
@@ -179,6 +189,8 @@ function simulate(
         meanActivation: null,
         meanMemory: null,
         totalAbsoluteWeightDelta: null,
+        clippedNodes: [],
+        rawOutOfRangeNodes,
         ...(error instanceof TermInterventionExecutionError
           ? { interventionTrace: error.trace }
           : {})
@@ -196,6 +208,9 @@ function simulate(
     status: abortTick === null && completed.length === 42 ? 'COMPLETE' : 'ABORTED_GUARD',
     abortTick, abortReason, y16,
     lastCompletedTick: completed.at(-1)?.tick ?? 0,
+    firstClippingTick: observations.find(item => item.clippedNodes.length > 0)?.tick ?? null,
+    firstClippingNodes: observations.find(item => item.clippedNodes.length > 0)?.clippedNodes ?? [],
+    totalRawOutOfRange: observations.reduce((sum, item) => sum + item.rawOutOfRangeNodes.length, 0),
     observations
   };
 }
@@ -234,7 +249,9 @@ function compareToBaseline(base: RunResult, result: RunResult) {
     commonCompletedTicks: common,
     firstExactStateDifference,
     comparisons,
-    structuralChanged: base.status !== result.status || base.abortTick !== result.abortTick,
+    structuralChanged: base.status !== result.status || base.abortTick !== result.abortTick ||
+      base.firstClippingTick !== result.firstClippingTick ||
+      JSON.stringify(base.firstClippingNodes) !== JSON.stringify(result.firstClippingNodes),
     y16AbsoluteDifference: base.y16 !== null && result.y16 !== null
       ? Math.abs(base.y16 - result.y16) : null
   };
