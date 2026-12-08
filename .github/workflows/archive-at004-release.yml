@@ -46,10 +46,21 @@ jobs:
               -f body="Original GitHub Actions artifact for campaign ATANOR-AT004-001. Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/47252854155. Original artifact ID: 15803825178. SHA-256: 616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1. This release preserves the original ZIP without modifying its contents. See docs/AT-004-AUDIT-04-EXECUTION-RESULTS-v0.1.md." \
               -q .id)"
           fi
-          curl --fail --location --silent --show-error \
-            -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/zip" \
-            --data-binary "@$ZIP" \
-            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets?name=$ZIP"
+          EXPECTED_DIGEST="sha256:616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1"
+          ASSETS="$(gh api "/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets")"
+          EXISTING_DIGEST="$(printf '%s' "$ASSETS" | jq -r --arg name "$ZIP" '[.[] | select(.name == $name) | .digest][0] // empty')"
+          if [ -n "$EXISTING_DIGEST" ]; then
+            if [ "$EXISTING_DIGEST" != "$EXPECTED_DIGEST" ]; then
+              echo "An asset with the expected filename exists but has a different digest." >&2
+              exit 1
+            fi
+            echo "Archive already published with matching SHA-256; no duplicate upload."
+          else
+            curl --fail --location --silent --show-error \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/zip" \
+              --data-binary "@$ZIP" \
+              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets?name=$ZIP"
+          fi
