@@ -263,7 +263,7 @@ export function stepWithTermInterventionDetailed(
     return clamp(adjustedRaw);
   });
 
-  const nextNodesWithMemory = state.nodes.map((node, i) => ({
+  const nextNodesWithMemory = state.nodes.map((_, i) => ({
     ...node,
     activation: nextActivations[i],
     memory: config.switches.memory
