@@ -33,10 +33,10 @@ El objetivo no es asumir que una combinación produce emergencia. Es diseñar ex
 
 1. Preservar el artefacto AT-004 fuera de la retención temporal de GitHub Actions antes del 2027-03-04; conservar su SHA-256 y enlazar el archivo permanente.
 2. Revisar el análisis por semilla 303 y el borrador BEHAVIORAL-SENSITIVITY-002, especialmente la semántica de las intervenciones por término.
-2. Si el protocolo se aprueba, implementar un ejecutor aislado con trazas, manifiesto, checksums y controles de censura; la ejecución requerirá autorización explícita posterior.
-3. Resolver el contrato de equivalencia conductual por variable y variante, o declarar que no existe un margen justificable con la evidencia actual.
-4. Definir después la tarea y el contrato de comparación entre costo de predicción y costo de ejecución para la línea independiente de límites predictivos.
-5. Mantener AT-003 separado: su protocolo no se modifica por estas líneas de análisis.
+3. Si el protocolo se aprueba, implementar un ejecutor aislado con trazas, manifiesto, checksums y controles de censura; la ejecución requerirá autorización explícita posterior.
+4. Resolver el contrato de equivalencia conductual por variable y variante, o declarar que no existe un margen justificable con la evidencia actual.
+5. Definir después la tarea y el contrato de comparación entre costo de predicción y costo de ejecución para la línea independiente de límites predictivos.
+6. Mantener AT-003 separado: su protocolo no se modifica por estas líneas de análisis.
 
 ## Principios metodológicos
 
