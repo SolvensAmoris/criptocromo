@@ -67,17 +67,35 @@ export const DIAGNOSTIC_OVERFLOW_GUARD_ABS = 1_000_000;
 const clamp = (value: number, min = 0, max = 1): number =>
   Math.min(max, Math.max(min, value));
 
-function snapshotState(state: NetworkState): string {
-  return JSON.stringify({
+function snapshotState(state: NetworkState): NetworkState {
+  return {
     tick: state.tick,
-    nodes: state.nodes.map(node => ({
-      id: node.id,
-      preferredFrequency: node.preferredFrequency,
-      activation: node.activation,
-      memory: node.memory
-    })),
+    nodes: state.nodes.map(node => ({ ...node })),
     weights: state.weights.map(row => [...row])
-  });
+  };
+}
+
+function sameState(left: NetworkState, right: NetworkState): boolean {
+  if (!Object.is(left.tick, right.tick) ||
+      left.nodes.length !== right.nodes.length ||
+      left.weights.length !== right.weights.length) return false;
+
+  for (let i = 0; i < left.nodes.length; i += 1) {
+    const a = left.nodes[i];
+    const b = right.nodes[i];
+    if (!Object.is(a.id, b.id) ||
+        !Object.is(a.preferredFrequency, b.preferredFrequency) ||
+        !Object.is(a.activation, b.activation) ||
+        !Object.is(a.memory, b.memory)) return false;
+  }
+
+  for (let i = 0; i < left.weights.length; i += 1) {
+    if (left.weights[i].length !== right.weights[i].length) return false;
+    for (let j = 0; j < left.weights[i].length; j += 1) {
+      if (!Object.is(left.weights[i][j], right.weights[i][j])) return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -138,7 +156,7 @@ export function stepWithTermInterventionDetailed(
     diagnosticMode && enginePolicy === 'D' ? [] : null;
 
   const inputUnchanged = (): boolean =>
-    inputSnapshot !== null && snapshotState(state) === inputSnapshot;
+    inputSnapshot !== null && sameState(state, inputSnapshot);
 
   const makeTrace = (): InterventionTrace | null => {
     if (!diagnosticMode || !status) return null;
