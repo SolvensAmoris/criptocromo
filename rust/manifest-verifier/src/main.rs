@@ -26,7 +26,10 @@ fn run() -> Result<(), String> {
             println!("{}", sha256_file(&path)?);
         }
         "verify" => {
-            let path = args.next().map(PathBuf::from).ok_or_else(|| usage().to_string())?;
+            let path = args
+                .next()
+                .map(PathBuf::from)
+                .ok_or_else(|| usage().to_string())?;
             let expected = args
                 .next()
                 .and_then(|value| value.into_string().ok())
