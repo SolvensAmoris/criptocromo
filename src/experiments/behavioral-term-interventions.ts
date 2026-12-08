@@ -128,12 +128,32 @@ export function stepWithTermInterventionDetailed(
   const inputSnapshot = diagnosticMode ? snapshotState(state) : null;
   const input = clamp(stimulus.intensity);
 
-  const termsBefore: TermComponents[] = [];
-  const termsAfter: TermComponents[] = [];
-  const rawBefore: number[] = [];
-  const rawAfter: number[] = [];
-  const factorsByNode: number[] = [];
-  const guardResults: GuardDResult[] = [];
+  // Diagnostic collections are not allocated at all on the ordinary path.
+  const termsBefore: TermComponents[] | null = diagnosticMode ? [] : null;
+  const termsAfter: TermComponents[] | null = diagnosticMode ? [] : null;
+  const rawBefore: number[] | null = diagnosticMode ? [] : null;
+  const rawAfter: number[] | null = diagnosticMode ? [] : null;
+  const factorsByNode: number[] | null = diagnosticMode ? [] : null;
+  const guardResults: GuardDResult[] | null =
+    diagnosticMode && enginePolicy === 'D' ? [] : null;
+
+  const inputUnchanged = (): boolean =>
+    inputSnapshot !== null && snapshotState(state) === inputSnapshot;
+
+  const makeTrace = (): InterventionTrace | null => {
+    if (!diagnosticMode || !status) return null;
+    return {
+      tick: currentTick,
+      status,
+      factorsByNode: factorsByNode!,
+      termsBefore: termsBefore!,
+      termsAfter: termsAfter!,
+      rawBefore: rawBefore!,
+      rawAfter: rawAfter!,
+      guardDResult: enginePolicy === 'D' ? guardResults! : null,
+      inputStateUnchanged: inputUnchanged()
+    };
+  };
 
   const nextNodes = state.nodes.map((node, i) => {
     const distance = stimulus.frequency - node.preferredFrequency;
@@ -150,157 +170,116 @@ export function stepWithTermInterventionDetailed(
     const retainedMemory = config.switches.memory ? node.memory : 0;
     const memoryTerm = config.eta * retainedMemory;
 
-    const before: TermComponents = {
-      retained: retainedTerm,
-      resonant: resonantTerm,
-      neighbor: neighborContribution,
-      memory: memoryTerm
-    };
     // Preserve historical left-to-right floating-point addition order.
     const raw = retainedTerm + resonantTerm + neighborContribution + memoryTerm;
     const factor = applied && intervention
       ? (i % 2 === 0 ? 1 + intervention.delta : 1 - intervention.delta)
       : 1;
-    let after: TermComponents = before;
     let adjustedRaw = raw;
 
     if (applied && intervention) {
-      if (intervention.kind === 'ACT_RAW_SCALE') {
-        adjustedRaw = raw * factor;
-        after = {
-          retained: retainedTerm * factor,
-          resonant: resonantTerm * factor,
-          neighbor: neighborContribution * factor,
-          memory: memoryTerm * factor
-        };
-      } else {
-        const adjustedNeighbor = neighborContribution * factor;
-        after = {
-          retained: retainedTerm,
-          resonant: resonantTerm,
-          neighbor: adjustedNeighbor,
-          memory: memoryTerm
-        };
-        adjustedRaw = retainedTerm + resonantTerm + adjustedNeighbor + memoryTerm;
-      }
+      adjustedRaw = intervention.kind === 'ACT_RAW_SCALE'
+        ? raw * factor
+        : retainedTerm + resonantTerm + neighborContribution * factor + memoryTerm;
     }
 
-    termsBefore.push(before);
-    termsAfter.push(after);
-    rawBefore.push(raw);
-    rawAfter.push(adjustedRaw);
-    factorsByNode.push(factor);
-    return { node, adjustedRaw };
-  });
+    if (diagnosticMode) {
+      const before: TermComponents = {
+        retained: retainedTerm,
+        resonant: resonantTerm,
+        neighbor: neighborContribution,
+        memory: memoryTerm
+      };
+      let after = before;
+      if (applied && intervention) {
+        after = intervention.kind === 'ACT_RAW_SCALE'
+          ? {
+              retained: retainedTerm * factor,
+              resonant: resonantTerm * factor,
+              neighbor: neighborContribution * factor,
+              memory: memoryTerm * factor
+            }
+          : {
+              retained: retainedTerm,
+              resonant: resonantTerm,
+              neighbor: neighborContribution * factor,
+              memory: memoryTerm
+            };
+      }
+      termsBefore!.push(before);
+      termsAfter!.push(after);
+      rawBefore!.push(raw);
+      rawAfter!.push(adjustedRaw);
+      factorsByNode!.push(factor);
+    }
 
-  const unchanged = (): boolean =>
-    inputSnapshot === null || snapshotState(state) === inputSnapshot;
-
-  const nextActivations = nextNodes.map(({ adjustedRaw }, i) => {
     if (!Number.isFinite(adjustedRaw)) {
-      if (enginePolicy === 'D') {
+      if (enginePolicy === 'D' && guardResults) {
         guardResults.push({
           nodeIndex: i,
           success: false,
           valueBefore: adjustedRaw,
           valueAfter: null
         });
-        const trace = diagnosticMode && status
-          ? {
-              tick: currentTick,
-              status,
-              factorsByNode,
-              termsBefore,
-              termsAfter,
-              rawBefore,
-              rawAfter,
-              guardDResult: guardResults,
-              inputStateUnchanged: unchanged()
-            } satisfies InterventionTrace
-          : null;
+        const trace = makeTrace();
         if (trace) throw new TermInterventionExecutionError('D rejected non-finite raw activation', trace);
       }
       throw new Error('Non-finite activation');
     }
 
-    if (enginePolicy === 'D') {
+    let activation: number;
+    if (enginePolicy === 'O') {
+      activation = clamp(adjustedRaw);
+    } else {
       if (Math.abs(adjustedRaw) > DIAGNOSTIC_OVERFLOW_GUARD_ABS) {
-        guardResults.push({
-          nodeIndex: i,
-          success: false,
-          valueBefore: adjustedRaw,
-          valueAfter: null
-        });
-        const trace = diagnosticMode && status
-          ? {
-              tick: currentTick,
-              status,
-              factorsByNode,
-              termsBefore,
-              termsAfter,
-              rawBefore,
-              rawAfter,
-              guardDResult: guardResults,
-              inputStateUnchanged: unchanged()
-            } satisfies InterventionTrace
-          : null;
-        if (trace) {
-          throw new TermInterventionExecutionError(
-            `D overflow guard triggered: ${adjustedRaw}`,
-            trace
-          );
+        if (guardResults) {
+          guardResults.push({
+            nodeIndex: i,
+            success: false,
+            valueBefore: adjustedRaw,
+            valueAfter: null
+          });
+          const trace = makeTrace();
+          if (trace) {
+            throw new TermInterventionExecutionError(
+              `D overflow guard triggered: ${adjustedRaw}`,
+              trace
+            );
+          }
         }
         throw new Error(`D overflow guard triggered: ${adjustedRaw}`);
       }
-      guardResults.push({
+      guardResults?.push({
         nodeIndex: i,
         success: true,
         valueBefore: adjustedRaw,
         valueAfter: adjustedRaw
       });
-      return adjustedRaw;
+      activation = adjustedRaw;
     }
-    return clamp(adjustedRaw);
-  });
 
-  const nextNodesWithMemory = state.nodes.map((node, i) => ({
-    ...node,
-    activation: nextActivations[i],
-    memory: config.switches.memory
+    const memory = config.switches.memory
       ? clamp(config.lambda * node.memory + (1 - config.lambda) * node.activation)
-      : 0
-  }));
+      : 0;
+    return { ...node, activation, memory };
+  });
 
   const nextWeights = state.weights.map((row, i) =>
     row.map((weight, j) => {
       if (i === j || !config.switches.plasticity) return weight;
       const hebbian = config.plasticityRate *
-        nextNodesWithMemory[i].activation * nextNodesWithMemory[j].activation;
+        nextNodes[i].activation * nextNodes[j].activation;
       return clamp(weight + hebbian - config.decayRate * weight, 0, 1);
     })
   );
 
   const nextState: NetworkState = {
-    nodes: nextNodesWithMemory,
+    nodes: nextNodes,
     weights: nextWeights,
     tick: currentTick
   };
 
-  const trace: InterventionTrace | null = diagnosticMode && status
-    ? {
-        tick: currentTick,
-        status,
-        factorsByNode,
-        termsBefore,
-        termsAfter,
-        rawBefore,
-        rawAfter,
-        guardDResult: enginePolicy === 'D' ? guardResults : null,
-        inputStateUnchanged: unchanged()
-      }
-    : null;
-
-  return { state: nextState, trace };
+  return { state: nextState, trace: makeTrace() };
 }
 
 /**
