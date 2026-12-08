@@ -21,6 +21,7 @@ La diferencia entre el commit de control y el SHA de fuente no es una discrepanc
 Artefacto de Actions: `ATANOR-AT004-001-47252854155-1`, ID `15803825178`.
 
 - Tamaño descargado: 11,216,069 bytes.
+- Copia permanente publicada en [GitHub Release `ATANOR-AT004-001-v1.0.0`](https://github.com/SolvensAmoris/criptocromo/releases/tag/ATANOR-AT004-001-v1.0.0), asset `ATANOR-AT004-001-47252854155-1.zip` (11,216,069 bytes). La publicación se realizó mediante workflow [run 48019443363](https://github.com/SolvensAmoris/criptocromo/actions/runs/48019443363), con verificación SHA-256 antes de la carga. GitHub reporta el asset como `uploaded`.
 - SHA-256 del ZIP: `616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1`; coincide con el digest publicado por GitHub.
 - El ZIP supera la prueba de integridad y contiene 182 entradas: 90 `results.json`, 90 manifiestos individuales, `summary.json` y `campaign-manifest.json`.
 - Los 90 hashes y tamaños de `results.json` coinciden con sus manifiestos.
