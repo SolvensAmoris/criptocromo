@@ -87,7 +87,7 @@ function stimuli(): Stimulus[] {
 }
 
 function neighborTerms(state: NetworkState, simConfig: SimulationConfig): number[] {
-  return state.nodes.map((node, i) => {
+  return state.nodes.map((_, i) => {
     const signal = state.nodes.reduce(
       (sum, neighbor, j) => sum + state.weights[i][j] * neighbor.activation,
       0
