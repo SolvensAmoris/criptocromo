@@ -12,6 +12,7 @@
 - Fuente congelada efectivamente ejecutada: `9d9898709d508f55f7edf778a24b88dd8c9b02d2`.
 - El log confirma ambos checkouts, Python 3.13.18, NumPy 2.3.5 y la ejecución del runner con el SHA congelado.
 - El workflow terminó `success`: 90 ejecuciones, 30 primarias (`dt=0.1`) y 60 de sensibilidad (`dt=0.05, 0.025`).
+- CI independiente del commit de control: [run 47252716938](https://github.com/SolvensAmoris/criptocromo/actions/runs/47252716938), completada. Registró 29 pruebas Python de AT-004, 36 pruebas JavaScript, compilación y auditoría de dependencias sin vulnerabilidades reportadas. Esta CI valida controles de software; no sustituye la auditoría del artefacto ni valida afirmaciones científicas.
 
 La diferencia entre el commit de control y el SHA de fuente no es una discrepancia: el workflow consulta la autorización desde `main` y después hace checkout explícito del commit congelado. El log acredita esa secuencia.
 
