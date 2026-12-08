@@ -26,6 +26,11 @@ jobs:
           node-version: 24.22.3
           package-manager-cache: false
 
+      - name: Set up Rust 1.91.0
+        uses: dtolnay/rust-toolchain@1.91.0
+        with:
+          components: rustfmt, clippy
+
       - name: Record execution identity
         run: |
           mkdir -p ci-evidence
@@ -35,6 +40,8 @@ jobs:
             echo "ref=${GITHUB_REF}"
             echo "node=$(node --version)"
             echo "npm=$(npm --version)"
+            echo "rustc=$(rustc --version)"
+            echo "cargo=$(cargo --version)"
             echo "runner_os=${RUNNER_OS}"
             echo "runner_arch=${RUNNER_ARCH}"
           } | tee ci-evidence/environment.txt
@@ -70,6 +77,18 @@ jobs:
         run: |
           set -o pipefail
           npm test 2>&1 | tee ci-evidence/npm-test.log
+
+      - name: Verify shared SHA-256 vectors in Node.js
+        run: npm run test:sha256-compat
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path rust/manifest-verifier/Cargo.toml -- --check
+
+      - name: Run Rust clippy
+        run: cargo clippy --manifest-path rust/manifest-verifier/Cargo.toml --locked -- -D warnings
+
+      - name: Run Rust tests
+        run: cargo test --manifest-path rust/manifest-verifier/Cargo.toml --locked
 
       - name: Build application
         run: |
