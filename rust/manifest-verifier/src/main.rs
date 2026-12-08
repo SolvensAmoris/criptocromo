@@ -9,12 +9,17 @@ fn usage() -> &'static str {
 
 fn run() -> Result<(), String> {
     let mut args = env::args_os().skip(1);
-    let command = args.next().and_then(|value| value.into_string().ok())
+    let command = args
+        .next()
+        .and_then(|value| value.into_string().ok())
         .ok_or_else(|| usage().to_string())?;
 
     match command.as_str() {
         "digest" => {
-            let path = args.next().map(PathBuf::from).ok_or_else(|| usage().to_string())?;
+            let path = args
+                .next()
+                .map(PathBuf::from)
+                .ok_or_else(|| usage().to_string())?;
             if args.next().is_some() {
                 return Err(usage().to_string());
             }
@@ -22,7 +27,9 @@ fn run() -> Result<(), String> {
         }
         "verify" => {
             let path = args.next().map(PathBuf::from).ok_or_else(|| usage().to_string())?;
-            let expected = args.next().and_then(|value| value.into_string().ok())
+            let expected = args
+                .next()
+                .and_then(|value| value.into_string().ok())
                 .ok_or_else(|| usage().to_string())?;
             if args.next().is_some() {
                 return Err(usage().to_string());
