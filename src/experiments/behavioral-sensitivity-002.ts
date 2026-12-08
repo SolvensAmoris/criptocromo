@@ -258,14 +258,32 @@ function compareToBaseline(base: RunResult, result: RunResult) {
 }
 
 function run(): void {
+  const protocolPath = path.join(ROOT, 'docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md');
+  const protocol = readFileSync(protocolPath, 'utf8');
+
+  if (process.argv.includes('--preflight')) {
+    verifyPinnedEngines();
+    const trajectoryCount = config.seeds.length * 2 * 7;
+    process.stdout.write(JSON.stringify({
+      status: 'PREFLIGHT_ONLY_NO_CAMPAIGN',
+      protocolFrozen: protocol.includes('BEHAVIORAL-SENSITIVITY-002 | v1.0 FROZEN'),
+      seedCount: config.seeds.length,
+      variants: ['O', 'D'],
+      conditions: ['BASELINE', 'I_RAW x 3 levels', 'I_NEIGHBOR x 3 levels'],
+      expectedTrajectoryCount: trajectoryCount,
+      levels: LEVELS,
+      pinnedEngineSources: 'VERIFIED',
+      campaignStarted: false
+    }, null, 2) + '\\n');
+    return;
+  }
+
   if (process.env.SENSITIVITY_002_AUTHORIZED !== 'YES') {
     throw new Error('Explicit SENSITIVITY_002_AUTHORIZED=YES required');
   }
   if (!/^[A-Za-z0-9._-]{8,80}$/.test(RUN_ID)) {
     throw new Error('Set a unique SENSITIVITY_002_RUN_ID');
   }
-  const protocolPath = path.join(ROOT, 'docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md');
-  const protocol = readFileSync(protocolPath, 'utf8');
   if (!protocol.includes('BEHAVIORAL-SENSITIVITY-002 | v1.0 FROZEN')) {
     throw new Error('Protocol is not frozen as v1.0; campaign execution blocked');
   }
