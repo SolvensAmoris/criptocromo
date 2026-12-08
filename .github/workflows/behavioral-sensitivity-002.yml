@@ -1,0 +1,86 @@
+name: Behavioral sensitivity 002
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_execution:
+        description: "Authorize the BEHAVIORAL-SENSITIVITY-002 campaign (requires frozen v1.0 protocol)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js 24.22.3
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run repository tests
+        run: npm test
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run executor preflight (no trajectories)
+        run: npx tsx src/experiments/behavioral-sensitivity-002.ts --preflight
+
+      - name: Record validation evidence
+        run: |
+          mkdir -p sensitivity-002-evidence
+          {
+            echo "github_sha=${GITHUB_SHA}"
+            echo "checked_out_sha=$(git rev-parse HEAD)"
+            echo "node=$(node --version)"
+            echo "npm=$(npm --version)"
+            echo "protocol_status=$(grep -m1 '^## BEHAVIORAL-SENSITIVITY-002' docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md)"
+            echo "campaign_authorized=${{ inputs.authorize_execution }}"
+          } | tee sensitivity-002-evidence/validation.txt
+          sha256sum docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md src/experiments/behavioral-term-interventions.ts experiments/AT-002-CALIBRATION/configuration.json > sensitivity-002-evidence/source-checksums.sha256
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: behavioral-sensitivity-002-validation-${{ github.run_id }}
+          path: sensitivity-002-evidence/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Execute campaign (requires frozen protocol and authorization)
+        if: inputs.authorize_execution
+        env:
+          SENSITIVITY_002_AUTHORIZED: YES
+          SENSITIVITY_002_RUN_ID: BSENS2-${{ github.run_id }}
+        run: npx tsx src/experiments/behavioral-sensitivity-002.ts
+
+      - name: Verify campaign artifact checksums
+        if: inputs.authorize_execution
+        env:
+          SENSITIVITY_002_RUN_ID: BSENS2-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          cd artifacts/BEHAVIORAL-SENSITIVITY-002/$SENSITIVITY_002_RUN_ID
+          sha256sum --check checksums.sha256
+
+      - name: Upload campaign package
+        if: success() && inputs.authorize_execution
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: behavioral-sensitivity-002-${{ github.run_id }}
+          path: artifacts/BEHAVIORAL-SENSITIVITY-002/BSENS2-${{ github.run_id }}/
+          if-no-files-found: error
+          retention-days: 90

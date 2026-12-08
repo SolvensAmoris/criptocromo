@@ -83,7 +83,7 @@ src/experiments/behavioral-term-interventions.ts implementa una transición sinc
 - preservación de clipping O y guard D;
 - rechazo de magnitudes inválidas.
 
-La primitiva no escribe artefactos, no despacha workflows y no puede iniciar una campaña. El ejecutor reproducible, manifiesto, checksums y workflow de campaña quedan pendientes de revisión del protocolo.
+La primitiva no escribe artefactos ni despacha workflows. Se prepararon un ejecutor reproducible (`src/experiments/behavioral-sensitivity-002.ts`) y un workflow manual (`.github/workflows/behavioral-sensitivity-002.yml`) con preflight no experimental, verificación de hashes O/D, manifiesto y checksums. El ejecutor exige autorización explícita, RUN_ID único y protocolo congelado como v1.0; mientras este documento permanezca en `DRAFT_NOT_FROZEN`, la campaña queda bloqueada. La preparación del workflow no equivale a ejecución ni a autorización.
 
 ## 7. Autorización y estado
 
