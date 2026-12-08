@@ -38,6 +38,17 @@ jobs:
       - name: Run executor preflight (no trajectories)
         run: npx tsx src/experiments/behavioral-sensitivity-002.ts --preflight
 
+      - name: Evaluate frozen-protocol gate
+        id: protocol_gate
+        run: |
+          if grep -Fq '## BEHAVIORAL-SENSITIVITY-002 | v1.0 FROZEN' docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md; then
+            echo "protocol_frozen=true" >> "$GITHUB_OUTPUT"
+            echo "Protocol gate: FROZEN v1.0"
+          else
+            echo "protocol_frozen=false" >> "$GITHUB_OUTPUT"
+            echo "Protocol gate: BLOCKED (protocol is not frozen as v1.0)"
+          fi
+
       - name: Record validation evidence
         run: |
           mkdir -p sensitivity-002-evidence
@@ -48,6 +59,7 @@ jobs:
             echo "npm=$(npm --version)"
             echo "protocol_status=$(grep -m1 '^## BEHAVIORAL-SENSITIVITY-002' docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md)"
             echo "campaign_authorized=${{ inputs.authorize_execution }}"
+            echo "protocol_frozen=${{ steps.protocol_gate.outputs.protocol_frozen }}"
           } | tee sensitivity-002-evidence/validation.txt
           sha256sum docs/BEHAVIORAL-SENSITIVITY-002-PROTOCOL-v0.1.md src/experiments/behavioral-term-interventions.ts experiments/AT-002-CALIBRATION/configuration.json > sensitivity-002-evidence/source-checksums.sha256
 
@@ -61,14 +73,25 @@ jobs:
           retention-days: 90
 
       - name: Execute campaign (requires frozen protocol and authorization)
-        if: inputs.authorize_execution
+        if: inputs.authorize_execution && steps.protocol_gate.outputs.protocol_frozen == 'true'
         env:
           SENSITIVITY_002_AUTHORIZED: YES
           SENSITIVITY_002_RUN_ID: BSENS2-${{ github.run_id }}
         run: npx tsx src/experiments/behavioral-sensitivity-002.ts
 
+      - name: Report campaign blocked by protocol gate
+        if: inputs.authorize_execution && steps.protocol_gate.outputs.protocol_frozen != 'true'
+        run: |
+          {
+            echo "## BEHAVIORAL-SENSITIVITY-002: BLOCKED"
+            echo
+            echo "The dispatch requested execution, but the protocol is not frozen as v1.0."
+            echo "No campaign trajectories were executed and no campaign artifact was produced."
+            echo "Validation, tests, build, and no-trajectory preflight completed independently."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify campaign artifact checksums
-        if: inputs.authorize_execution
+        if: inputs.authorize_execution && steps.protocol_gate.outputs.protocol_frozen == 'true'
         env:
           SENSITIVITY_002_RUN_ID: BSENS2-${{ github.run_id }}
         run: |
@@ -77,7 +100,7 @@ jobs:
           sha256sum --check checksums.sha256
 
       - name: Upload campaign package
-        if: success() && inputs.authorize_execution
+        if: success() && inputs.authorize_execution && steps.protocol_gate.outputs.protocol_frozen == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: behavioral-sensitivity-002-${{ github.run_id }}
