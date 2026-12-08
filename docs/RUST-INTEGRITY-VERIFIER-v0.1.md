@@ -5,7 +5,7 @@
 
 ## Boundary
 
-The crate at `rust/manifest-verifier` is an independent verifier for exact file bytes. It can calculate a SHA-256 digest or compare a file against an externally supplied lowercase hexadecimal digest.
+The crate at `rust/manifest-verifier` is an independent verifier for exact file bytes. It calculates file digests incrementally with a 64 KiB buffer, so verification does not require loading an entire artifact into memory, or compares a file against an externally supplied lowercase hexadecimal digest.
 
 It does **not**:
 - parse or validate AT-004 or OpenTimestamps JSON schemas;
