@@ -36,11 +36,11 @@ Se recalcularon las métricas primarias desde los 90 historiales `r_history` y e
 
 ### Resultados primarios
 
-| K | Criterio preregistrado | Cumplimiento | Media de r_mean_last_100 |
-|---:|---|---:|---:|
-| 0.2 | R < 0.4 | 0/10 | 0.765069 |
-| 0.5 | 0.4 ≤ R ≤ 0.8 | 0/10 | 0.969734 |
-| 0.85 | R > 0.7 | 10/10 | 0.990485 |
+| K | Criterio preregistrado | Cumplimiento | Media | DE muestral | Mediana | Rango | IC Wilson 95% de proporción |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0.2 | R < 0.4 | 0/10 | 0.765069 | 0.116438 | 0.794984 | 0.522648–0.886721 | 0.000–0.278 |
+| 0.5 | 0.4 ≤ R ≤ 0.8 | 0/10 | 0.969734 | 0.013170 | 0.969894 | 0.947779–0.989403 | 0.000–0.278 |
+| 0.85 | R > 0.7 | 10/10 | 0.990485 | 0.003938 | 0.990198 | 0.983738–0.996399 | 0.722–1.000 |
 
 La campaña completó su ejecución, pero eso no significa que todos los criterios experimentales se hayan satisfecho. Los resultados no respaldan los criterios registrados para K=0.2 ni K=0.5; sí satisfacen el criterio de K=0.85 en las diez semillas. El protocolo no define un umbral agregado de éxito de campaña.
 
