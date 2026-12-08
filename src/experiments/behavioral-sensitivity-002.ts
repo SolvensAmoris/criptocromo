@@ -156,6 +156,8 @@ function simulate(
     try {
       let next: NetworkState;
       let trace: unknown;
+      let observedRaw = raw;
+      let observedNeighbor = neighbor;
       if (tick === 2 && kind) {
         const detailed = stepWithTermInterventionDetailed(
           state,
@@ -167,10 +169,15 @@ function simulate(
         );
         next = detailed.state;
         trace = detailed.trace;
+        if (!detailed.trace || detailed.trace.status !== 'APPLIED') {
+          throw new Error('Expected an APPLIED intervention trace at tick 2');
+        }
+        observedRaw = [...detailed.trace.rawAfter];
+        observedNeighbor = detailed.trace.termsAfter.map(terms => terms.neighbor);
       } else {
         next = engines[variant].stepNetwork(state, stimulus, simConfig);
       }
-      observations.push(observe(state, next, raw, neighbor, variant, trace));
+      observations.push(observe(state, next, observedRaw, observedNeighbor, variant, trace));
       state = next;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
