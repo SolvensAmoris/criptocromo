@@ -107,15 +107,17 @@ mod tests {
     #[test]
     fn streaming_reader_uses_bounded_chunks_for_large_input() {
         let input_size = 16 * 1024 * 1024;
-        let reader = GeneratedReader {
+        let mut reader = GeneratedReader {
             remaining: input_size,
             max_requested: 0,
         };
-        let mut reader = reader;
 
         let digest = sha256_reader(&mut reader).unwrap();
 
-        assert_eq!(digest, "5b6ff2e19d0da0fe323061018fc381393492884e74af8296c81ab9cb2694783a");
+        assert_eq!(
+            digest,
+            "5b6ff2e19d0da0fe323061018fc381393492884e74af8296c81ab9cb2694783a"
+        );
         assert_eq!(reader.remaining, 0);
         assert_eq!(reader.max_requested, 64 * 1024);
     }
