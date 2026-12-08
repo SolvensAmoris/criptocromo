@@ -78,6 +78,9 @@ jobs:
           set -o pipefail
           npm test 2>&1 | tee ci-evidence/npm-test.log
 
+      - name: Pin shared SHA-256 fixture bytes
+        run: echo "9ffb064240137554364a2a5d894fa3beeec09165a3b728840b0e48c3d06fc3bc  tests/fixtures/sha256-vectors.tsv" | sha256sum --check --strict
+
       - name: Verify shared SHA-256 vectors in Node.js
         run: npm run test:sha256-compat
 
