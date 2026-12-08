@@ -184,12 +184,17 @@ function simulate(
       if (variant !== 'D' || !message.includes('overflow guard')) throw error;
       abortTick = tick;
       abortReason = message;
-      const rawOutOfRangeNodes = raw.map((value, i) => value < 0 || value > 1 ? i : -1).filter(i => i >= 0);
+      const failedTrace = error instanceof TermInterventionExecutionError ? error.trace : null;
+      const failedRaw = failedTrace ? [...failedTrace.rawAfter] : raw;
+      const failedNeighbor = failedTrace
+        ? failedTrace.termsAfter.map(terms => terms.neighbor)
+        : neighbor;
+      const rawOutOfRangeNodes = failedRaw.map((value, i) => value < 0 || value > 1 ? i : -1).filter(i => i >= 0);
       observations.push({
         tick,
         status: 'guard_aborted',
-        rawActivation: raw,
-        neighborContribution: neighbor,
+        rawActivation: failedRaw,
+        neighborContribution: failedNeighbor,
         activation: null,
         memory: null,
         weights: null,
@@ -198,9 +203,7 @@ function simulate(
         totalAbsoluteWeightDelta: null,
         clippedNodes: [],
         rawOutOfRangeNodes,
-        ...(error instanceof TermInterventionExecutionError
-          ? { interventionTrace: error.trace }
-          : {})
+        ...(failedTrace ? { interventionTrace: failedTrace } : {})
       });
       break;
     }
