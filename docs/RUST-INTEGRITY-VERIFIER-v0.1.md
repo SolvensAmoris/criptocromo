@@ -1,6 +1,6 @@
 # Rust integrity verifier v0.1
 
-**Status:** initial implementation candidate; pending CI execution and review.  
+**Status:** implementation candidate; CI acceptance gates passed on source commit `796dbc4a7c43f5efcb6e8e8d9cce2f1981da211c`. PR #36 remains open and unmerged.  
 **Scope:** byte-level SHA-256 calculation and expected-digest verification.
 
 ## Boundary
@@ -46,4 +46,4 @@ The SHA-256 primitive is provided by the pinned `sha2 = 0.10.8` crate. Transitiv
 - Node.js shared-vector test
 - Existing repository CI remains green
 
-Until those gates run successfully on the proposed commit, implementation status is **present, not yet CI-verified**.
+Those gates passed on source commit `796dbc4a7c43f5efcb6e8e8d9cce2f1981da211c` in [CI run #48153389473](https://github.com/SolvensAmoris/criptocromo/actions/runs/48153389473). The PR remains open for review; merge and integration into `main` have not occurred.
