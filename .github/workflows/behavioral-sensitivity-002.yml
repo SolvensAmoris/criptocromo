@@ -35,25 +35,8 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Verify pinned O/D engines
-        run: |
-          node --input-type=module <<'NODE'
-          import { createHash } from 'node:crypto';
-          import { readFileSync } from 'node:fs';
-          import config from './experiments/AT-002-CALIBRATION/configuration.json' with { type: 'json' };
-          const blob = (p) => {
-            const b = readFileSync(p);
-            return createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex');
-          };
-          for (const variant of ['O', 'D']) {
-            const identity = config.engineVariants[variant];
-            if (blob(identity.module) !== identity.sourceBlobSha1) throw new Error('Pinned source mismatch: ' + variant);
-            for (const [file, expected] of Object.entries(identity.dependencyBlobSha1)) {
-              if (blob(file) !== expected) throw new Error('Pinned dependency mismatch: ' + variant + ': ' + file);
-            }
-          }
-          console.log('Pinned O/D engine sources verified.');
-          NODE
+      - name: Run executor preflight (no trajectories)
+        run: npx tsx src/experiments/behavioral-sensitivity-002.ts --preflight
 
       - name: Record validation evidence
         run: |
