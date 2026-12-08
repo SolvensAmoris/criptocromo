@@ -56,7 +56,8 @@ pub fn verify_sha256(bytes: &[u8], expected: &str) -> Result<(), String> {
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, String> {
-    let file = File::open(path).map_err(|error| format!("cannot open {}: {error}", path.display()))?;
+    let file = File::open(path)
+        .map_err(|error| format!("cannot open {}: {error}", path.display()))?;
     sha256_reader(BufReader::new(file))
         .map_err(|error| format!("cannot hash {}: {error}", path.display()))
 }
