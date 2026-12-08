@@ -1,0 +1,9 @@
+[package]
+name = "manifest-integrity-verifier"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Byte-level SHA-256 verifier for Criptocromo evidence artifacts"
+
+[dependencies]
+sha2 = "=0.10.8"
