@@ -1,6 +1,5 @@
-use manifest_integrity_verifier::{sha256_file, verify_sha256};
+use manifest_integrity_verifier::{sha256_file, verify_sha256_file};
 use std::env;
-use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -28,9 +27,7 @@ fn run() -> Result<(), String> {
             if args.next().is_some() {
                 return Err(usage().to_string());
             }
-            let bytes = fs::read(&path)
-                .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            verify_sha256(&bytes, &expected)?;
+            verify_sha256_file(&path, &expected)?;
             println!("PASS sha256 {expected}  {}", path.display());
         }
         _ => return Err(usage().to_string()),
