@@ -58,8 +58,8 @@ pub fn verify_sha256(bytes: &[u8], expected: &str) -> Result<(), String> {
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, String> {
-    let file = File::open(path)
-        .map_err(|error| format!("cannot open {}: {error}", path.display()))?;
+    let file =
+        File::open(path).map_err(|error| format!("cannot open {}: {error}", path.display()))?;
     sha256_reader(BufReader::new(file))
         .map_err(|error| format!("cannot hash {}: {error}", path.display()))
 }
@@ -82,7 +82,10 @@ mod tests {
             let (expected, input) = line.split_once('\t').expect("vector must contain a tab");
             assert_eq!(sha256_hex(input.as_bytes()), expected, "input: {input:?}");
             assert!(verify_sha256(input.as_bytes(), expected).is_ok());
-            assert_eq!(sha256_reader(Cursor::new(input.as_bytes())).unwrap(), expected);
+            assert_eq!(
+                sha256_reader(Cursor::new(input.as_bytes())).unwrap(),
+                expected
+            );
         }
     }
 
@@ -101,8 +104,8 @@ mod tests {
 
     #[test]
     fn file_verification_reports_missing_files() {
-        let error = verify_sha256_file(Path::new("missing-sha256-test-file"), &"0".repeat(64))
-            .unwrap_err();
+        let error =
+            verify_sha256_file(Path::new("missing-sha256-test-file"), &"0".repeat(64)).unwrap_err();
         assert!(error.contains("cannot open"));
     }
 }
