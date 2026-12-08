@@ -35,6 +35,16 @@ jobs:
           set -euo pipefail
           TAG="ATANOR-AT004-001-v1.0.0"
           ZIP="ATANOR-AT004-001-47252854155-1.zip"
-          gh release create "$TAG" "$ZIP#ATANOR-AT004-001 original campaign artifact" \
-            --title "ATANOR-AT004-001 | Frozen campaign archive" \
-            --notes "Original GitHub Actions artifact for campaign ATANOR-AT004-001.\n\nSource workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/47252854155\nOriginal artifact ID: 15803825178\nSHA-256: 616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1\n\nThis release preserves the original ZIP without modifying its contents. See docs/AT-004-AUDIT-04-EXECUTION-RESULTS-v0.1.md for the independent audit."
+          RELEASE_ID="$(gh api --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${GITHUB_REPOSITORY}/releases" \
+            -f tag_name="$TAG" \
+            -f target_commitish="main" \
+            -f name="ATANOR-AT004-001 | Frozen campaign archive" \
+            -f body="Original GitHub Actions artifact for campaign ATANOR-AT004-001. Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/47252854155. Original artifact ID: 15803825178. SHA-256: 616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1. This release preserves the original ZIP without modifying its contents. See docs/AT-004-AUDIT-04-EXECUTION-RESULTS-v0.1.md." \
+            -q .id)"
+          gh api --method POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/zip" \
+            "/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets?name=$ZIP" \
+            --input "$ZIP"
