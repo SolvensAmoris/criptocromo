@@ -1,0 +1,39 @@
+name: Archive AT-004 campaign artifact
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/archive-at004-release.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download original GitHub Actions artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ZIP="ATANOR-AT004-001-47252854155-1.zip"
+          gh api \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${GITHUB_REPOSITORY}/actions/artifacts/15803825178/zip" \
+            --output "$ZIP"
+          echo "616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1  $ZIP" | sha256sum --check
+          unzip -t "$ZIP"
+      - name: Publish immutable campaign archive release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="ATANOR-AT004-001-v1.0.0"
+          ZIP="ATANOR-AT004-001-47252854155-1.zip"
+          gh release create "$TAG" "$ZIP#ATANOR-AT004-001 original campaign artifact" \
+            --title "ATANOR-AT004-001 | Frozen campaign archive" \
+            --notes "Original GitHub Actions artifact for campaign ATANOR-AT004-001.\n\nSource workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/47252854155\nOriginal artifact ID: 15803825178\nSHA-256: 616b021efbaab83156174e861663c6093cd5f5cf8e69c13efe878c6e47aaa1c1\n\nThis release preserves the original ZIP without modifying its contents. See docs/AT-004-AUDIT-04-EXECUTION-RESULTS-v0.1.md for the independent audit."
