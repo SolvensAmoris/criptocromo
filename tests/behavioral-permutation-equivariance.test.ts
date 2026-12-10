@@ -126,10 +126,13 @@ function runIntervention(
 const ids = Array.from({ length: defaultConfig.nodeCount }, (_, id) => id);
 
 // New positions preserve the original even/odd class while changing order.
-const parityPreservingOrder = [
-  ...ids.filter(id => id % 2 === 0).reverse(),
-  ...ids.filter(id => id % 2 === 1).reverse()
-];
+const evenIds = ids.filter(id => id % 2 === 0).reverse();
+const oddIds = ids.filter(id => id % 2 === 1).reverse();
+const parityPreservingOrder = ids.map((_, position) =>
+  position % 2 === 0
+    ? evenIds[position / 2]
+    : oddIds[Math.floor(position / 2)]
+);
 
 // Every node moves to the opposite index parity (24-node cyclic shift).
 const paritySwappingOrder = [...ids.slice(1), ids[0]];
