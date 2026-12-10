@@ -85,7 +85,11 @@ Las fuentes de prensa pueden orientar búsquedas, pero las afirmaciones sobre ca
 
 Construir una matriz de pruebas no dañinas que separe: (a) edición de la propia imagen, (b) transformación de una persona ficticia, (c) imagen de un tercero con autorización documentada y (d) referencia pública frente a imagen cargada por el usuario. Antes de ejecutar pruebas, fijar la versión, región y condiciones de cada modalidad.
 
-## 9. Regla de cierre
+## 9. Matriz preliminar y antecedentes
+
+Se añadió [Matriz preliminar de pruebas y antecedentes v0.1](TEST-MATRIX-AND-RELATED-WORK-v0.1.md), que incorpora Image Safety Bench, literatura de evaluación de edición facial, un dataset de Zenodo y documentación primaria de Meta. La matriz permanece propuesta y no ejecutada.
+
+## 10. Regla de cierre
 
 No se aceptará una conclusión más amplia que la evidencia que la sostiene. Los resultados negativos, rechazos, límites de acceso y condiciones no reproducibles también se conservarán como evidencia.
 
