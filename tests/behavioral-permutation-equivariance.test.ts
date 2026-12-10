@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NetworkState, SimulationConfig } from '../src/core/types';
+import type { NetworkState, SimulationConfig, Stimulus } from '../src/core/types';
 import { defaultConfig } from '../src/experiments/at001/config';
 import * as O from '../src/experiments/at002-calibration/engines/engine-v0.1.0-O';
 import * as D from '../src/experiments/at002-calibration/engines/engine-v0.2.0-D';
@@ -15,7 +15,7 @@ const tolerance = 1e-12;
 
 type Engine = {
   createNetwork(config: SimulationConfig): NetworkState;
-  stepNetwork(state: NetworkState, stimulus: typeof stimulus, config: SimulationConfig): NetworkState;
+  stepNetwork(state: NetworkState, input: Stimulus, config: SimulationConfig): NetworkState;
 };
 
 const engines: Record<EnginePolicy, Engine> = { O, D };
@@ -43,16 +43,16 @@ function permuteStateById(state: NetworkState, orderedIds: number[]): NetworkSta
   };
 }
 
-function byNodeId(ids: number[], values: number[]): Map<number, number> {
+function byNodeId(ids: readonly number[], values: readonly number[]): Map<number, number> {
   if (ids.length !== values.length) throw new Error('Node/value length mismatch');
   return new Map(ids.map((id, index) => [id, values[index]]));
 }
 
 function maxMappedDifference(
-  leftIds: number[],
-  left: number[],
-  rightIds: number[],
-  right: number[]
+  leftIds: readonly number[],
+  left: readonly number[],
+  rightIds: readonly number[],
+  right: readonly number[]
 ): number {
   const leftMap = byNodeId(leftIds, left);
   const rightMap = byNodeId(rightIds, right);
@@ -66,8 +66,6 @@ function maxMappedDifference(
 }
 
 function maxStateDifferenceById(left: NetworkState, right: NetworkState): number {
-  const leftIds = left.nodes.map(node => node.id);
-  const rightIds = right.nodes.map(node => node.id);
   const rightIndex = new Map(right.nodes.map((node, index) => [node.id, index]));
   if (left.nodes.length !== right.nodes.length || rightIndex.size !== right.nodes.length) {
     throw new Error('State node identity mismatch');
