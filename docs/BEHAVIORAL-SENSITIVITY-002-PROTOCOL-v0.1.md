@@ -32,6 +32,14 @@ Solo el término gamma × señal vecinal se multiplica por (1 + s_i × delta), a
 
 Donde s_i = +1 para nodos de índice par y s_i = -1 para nodos de índice impar. La pauta es fija, determinista y común a todas las semillas. Delta es adimensional y se interpreta como cambio relativo del término seleccionado.
 
+**Definición operativa de índice (aclaración de semántica, sin cambio de implementación).** En este protocolo, el *índice* de un nodo es su **posición en el arreglo de serialización de `NetworkState.nodes`** (el índice `i` de la implementación), y **no** una propiedad de su identidad persistente `node.id`. Consecuencias explícitas:
+
+1. La pauta s_i está definida sobre el orden de serialización. Un mismo nodo físico persistente puede recibir factores distintos bajo una permutación del arreglo que intercambie la paridad de su posición.
+2. Por tanto, las intervenciones I-RAW e I-NEIGHBOR **no son equivariantes** ante permutaciones que alteran la paridad de las posiciones, aunque sí lo son ante permutaciones que preservan la paridad de posición. Esto está verificado por pruebas ejecutables (`tests/behavioral-permutation-equivariance.test.ts`, PR #39) y por el motor histórico, que sí es equivariante al alinear por identidad persistente.
+3. Cualquier futura redefinición de s_i sobre identidad persistente (`node.id`) sería un **cambio de semántica** de la intervención, no una corrección de implementación; requeriría enmienda de protocolo, pruebas nuevas y no reescribiría retroactivamente ninguna campaña congelada (AT-004, S001, CAL-01/02).
+
+Esta aclaración deja la ambigüedad de la v0.1 resuelta **a favor de la semántica que la implementación ya usa**; no autoriza por sí sola la congelación de este protocolo como v1.0.
+
 **Importante:** I-RAW e I-NEIGHBOR son intervenciones en términos de la ecuación, no perturbaciones equivalentes del estado inicial. Sus diferencias se informan por separado. No se agregan en una única distribución.
 
 ## 3. Diseño propuesto
