@@ -42,7 +42,11 @@ jobs:
           set -euo pipefail
           TAG="AT-001-FACTORIAL-v1.0.0"
           ZIP="AT-001-FACTORIAL-45168136854-1.zip"
-          RELEASE_ID="$(gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" -q .id 2>/dev/null || true)"
+          RELEASE_ID="$(gh release view "$TAG" --json id -q '.id' 2>/dev/null || true)"
+          # Guard against a polluted lookup result: a release id must be numeric.
+          case "$RELEASE_ID" in
+            ''|*[!0-9]*) RELEASE_ID='' ;;
+          esac
           if [ -z "$RELEASE_ID" ]; then
             RELEASE_ID="$(gh api --method POST \
               -H "Accept: application/vnd.github+json" \
