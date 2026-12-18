@@ -1,0 +1,73 @@
+name: Archive AT-001 factorial artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorization:
+        description: 'Explicit publication authorization. Must be exactly YES.'
+        required: true
+        default: 'NO'
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit authorization
+        run: |
+          if [ "${{ inputs.authorization }}" != "YES" ]; then
+            echo "Refusing to publish: authorization input is not YES. This workflow publishes an immutable Release and must be dispatched deliberately." >&2
+            exit 1
+          fi
+      - name: Download original GitHub Actions artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ZIP="AT-001-FACTORIAL-45168136854-1.zip"
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/14815047614/zip" \
+            --output "$ZIP"
+          echo "73939d536350b5c08a079cfa207cd2385acbeac52a219a48a5862c75711e1b5a  $ZIP" | sha256sum --check
+          unzip -t "$ZIP"
+      - name: Publish immutable experiment archive release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="AT-001-FACTORIAL-v1.0.0"
+          ZIP="AT-001-FACTORIAL-45168136854-1.zip"
+          RELEASE_ID="$(gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" -q .id 2>/dev/null || true)"
+          if [ -z "$RELEASE_ID" ]; then
+            RELEASE_ID="$(gh api --method POST \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/${GITHUB_REPOSITORY}/releases" \
+              -f tag_name="$TAG" \
+              -f target_commitish="main" \
+              -f name="AT-001 Factorial | Frozen experiment archive" \
+              -f body="Original GitHub Actions artifact for the historical AT-001 factorial experiment (run 2026-11-23). Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/45168136854. Original artifact ID: 14815047614. ZIP SHA-256: 73939d536350b5c08a079cfa207cd2385acbeac52a219a48a5862c75711e1b5a (verified by this workflow before upload; GitHub records the asset digest on upload). Contents: factorial-2026-11-23T11-46-28-586Z.jsonl, .csv, -analysis.json (3 files, CRC verified). The historical run used Node 20 and npm install; that provenance is documented, not rewritten. This release preserves the original ZIP without modifying its contents. Actions retention for the source artifact expires 2027-02-21." \
+              -q .id)"
+          fi
+          EXPECTED_DIGEST="sha256:73939d536350b5c08a079cfa207cd2385acbeac52a219a48a5862c75711e1b5a"
+          ASSETS="$(gh api "/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets")"
+          EXISTING_DIGEST="$(printf '%s' "$ASSETS" | jq -r --arg name "$ZIP" '[.[] | select(.name == $name) | .digest][0] // empty')"
+          if [ -n "$EXISTING_DIGEST" ]; then
+            if [ "$EXISTING_DIGEST" != "$EXPECTED_DIGEST" ]; then
+              echo "An asset with the expected filename exists but has a different digest." >&2
+              exit 1
+            fi
+            echo "Archive already published with matching SHA-256; no duplicate upload."
+          else
+            curl --fail --location --silent --show-error \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/zip" \
+              --data-binary "@$ZIP" \
+              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$RELEASE_ID/assets?name=$ZIP"
+          fi
